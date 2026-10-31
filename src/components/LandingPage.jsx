@@ -158,17 +158,18 @@ export const LandingPage = ({ onEnterApp }) => {
             </button>
             <button
               onClick={() => openAuth('admin')}
-              className="btn-secondary"
+              className="btn-primary"
               style={{
                 padding: '14px 24px',
                 fontSize: '1rem',
-                borderColor: 'var(--accent-pink)',
-                color: 'var(--accent-pink)',
-                background: 'rgba(247, 37, 133, 0.08)',
+                background: 'linear-gradient(135deg, var(--accent-pink), #ff6f91)',
+                color: '#fff',
+                border: 'none',
               }}
+              aria-label="Admin Sign In"
             >
               <ShieldCheck size={18} />
-              <span>Administrator Portal</span>
+              <span>Admin Sign In</span>
             </button>
           </div>
 

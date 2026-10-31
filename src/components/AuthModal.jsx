@@ -76,6 +76,7 @@ export const AuthModal = () => {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
+const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState('');
   const [state, setState] = useState('Delta State');
   const [institutionId, setInstitutionId] = useState('inst-1');
@@ -163,7 +164,12 @@ export const AuthModal = () => {
       interests: selectedInterests,
     };
 
-    const res = await register(formData);
+    // Check for duplicate username
+if (allStudents.some((s) => s.username.toLowerCase() === username.trim().toLowerCase())) {
+  addToast({ type: 'error', message: 'Username already taken. Please choose another.' });
+  return;
+}
+const res = await register(formData);
     if (res.success) {
       addToast({ type: 'success', message: `Account created! Welcome to CampusUnify, ${res.user.fullName}!` });
       setActiveTab('dashboard');
@@ -353,13 +359,16 @@ export const AuthModal = () => {
               <div style={{ position: 'relative' }}>
                 <Lock size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
                   style={{ width: '100%', paddingLeft: '38px' }}
                 />
+                <span onClick={() => setShowPassword(!showPassword)} style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', cursor: 'pointer', color: 'var(--text-muted)' }}>
+                  {showPassword ? '🙈' : '👁️'}
+                </span>
               </div>
             </div>
 
