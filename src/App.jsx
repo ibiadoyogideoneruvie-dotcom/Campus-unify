@@ -8,6 +8,7 @@ import { Sidebar } from './components/Sidebar';
 import { RightSidebar } from './components/RightSidebar';
 import { LandingPage } from './components/LandingPage';
 import { AuthModal } from './components/AuthModal';
+import { InitialsLogo } from './components/InitialsLogo';
 import { CreatePostModal } from './components/CreatePostModal';
 import { ToastContainer } from './components/ToastContainer';
 
@@ -36,9 +37,11 @@ import {
   Globe,
 } from 'lucide-react';
 
-const MainAppContent = () => {
-  const { user, isAuthenticated, openAuth } = useAuth();
-  const { activeTab, setActiveTab } = useApp();
+const { user, isAuthenticated, openAuth } = useAuth();
+const { activeTab, setActiveTab } = useApp();
+
+  const [showLogo, setShowLogo] = useState(true);
+  const handleLogoEnd = () => setShowLogo(false);
 
   const [showLanding, setShowLanding] = useState(false);
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);

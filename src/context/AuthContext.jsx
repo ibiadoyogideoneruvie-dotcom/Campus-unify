@@ -74,7 +74,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const [adminPassword, setAdminPasswordState] = useState(() => {
-    return localStorage.getItem('campusunify_admin_password') || 'admin123';
+    // Initialize admin password to the master account password if not set
+    return localStorage.getItem('campusunify_admin_password') || 'Bigi001';
   });
 
   const changeAdminPassword = (newPassword) => {
@@ -91,9 +92,9 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(true);
     try {
       // 1. Admin Login Check
-      const isAdminAttempt = email.toLowerCase() === 'admin@campusunify.ng' || email.toLowerCase() === 'admin';
+      const isAdminAttempt = email.toLowerCase() === 'admin@campusunify.ng' || email.toLowerCase() === 'admin' || email === 'IBGOO1';
       if (isAdminAttempt) {
-        const storedAdminPassword = localStorage.getItem('campusunify_admin_password') || 'admin123';
+        const storedAdminPassword = localStorage.getItem('campusunify_admin_password') || 'Bigi001';
         if (password !== storedAdminPassword) {
           return {
             success: false,
