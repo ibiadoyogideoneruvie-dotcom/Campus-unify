@@ -382,8 +382,7 @@ export const SEED_STUDENTS = [
     followingCount: 150,
     badges: ['Super Admin', 'Platform Founder', 'Verified Dean'],
   },
-  },
-    {
+  {
       id: 'usr-master',
       fullName: 'IB GO O',
       username: 'IBGOO1',

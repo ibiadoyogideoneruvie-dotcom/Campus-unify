@@ -9,6 +9,7 @@ import { RightSidebar } from './components/RightSidebar';
 import { LandingPage } from './components/LandingPage';
 import { AuthModal } from './components/AuthModal';
 import { InitialsLogo } from './components/InitialsLogo';
+import { CampusAuthPortal } from './components/CampusAuthPortal';
 import { CreatePostModal } from './components/CreatePostModal';
 import { ToastContainer } from './components/ToastContainer';
 
@@ -37,32 +38,26 @@ import {
   Globe,
 } from 'lucide-react';
 
-const { user, isAuthenticated, openAuth } = useAuth();
-const { activeTab, setActiveTab } = useApp();
+const MainAppContent = () => {
+  const { user, isAuthenticated, openAuth } = useAuth();
+  const { activeTab, setActiveTab } = useApp();
 
   const [showLogo, setShowLogo] = useState(true);
   const handleLogoEnd = () => setShowLogo(false);
 
-  const [showLanding, setShowLanding] = useState(false);
+  if (showLogo) {
+    return <InitialsLogo onAnimationEnd={handleLogoEnd} />;
+  }
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
 
-  // Gated Access: Show authentication screen for unauthenticated users
+  // Gated Access: Show advanced authentication portal for unauthenticated users
   if (!isAuthenticated) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-        <h1 style={{ fontSize: '2rem', marginBottom: '1rem' }}>CampusUnify</h1>
-        <div style={{ display: 'flex', gap: '1rem' }}>
-          <button onClick={() => openAuth('login')} className="btn-secondary" style={{ padding: '8px 24px', fontSize: '1rem' }}>
-            Student Sign In
-          </button>
-          <button onClick={() => openAuth('register')} className="btn-primary" style={{ padding: '8px 24px', fontSize: '1rem' }}>
-            Create Account
-          </button>
-        </div>
-        {/* Admin login is hidden; use the secret logo click trigger to open admin auth */}
+      <>
+        <CampusAuthPortal />
         <AuthModal />
         <ToastContainer />
-      </div>
+      </>
     );
   }
 
