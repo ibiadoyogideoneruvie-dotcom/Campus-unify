@@ -132,15 +132,38 @@ export const CampusAuthPortal = () => {
     }
   };
 
-  // Quick Master Admin Login Shortcut
-  const handleQuickMasterAdmin = () => {
+  // Quick Master Admin Login Shortcut (Direct 1-Click Access)
+  const handleQuickMasterAdmin = async () => {
     setIdentifier('IBGOO1');
     setPassword('Bigi001');
     setMode('login');
-    addToast({
-      type: 'info',
-      message: '👑 Master Admin credentials preloaded (IBGOO1). Click "ACCESS CAMPUS NETWORK" to sign in!',
-    });
+    setIsSubmitting(true);
+    try {
+      const res = await login('IBGOO1', 'Bigi001');
+      if (res.success) {
+        addToast({ type: 'success', message: '👑 Super Admin Access Granted! Welcome Master Admin IBGOO1.' });
+        setActiveTab('admin');
+      } else {
+        addToast({ type: 'error', message: res.error || 'Authentication failed.' });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Quick Student Demo Login
+  const handleQuickStudentDemo = async () => {
+    setIsSubmitting(true);
+    try {
+      const demoUser = allStudents.find((s) => s.role !== 'Super Admin') || allStudents[0];
+      const res = await login(demoUser.email || demoUser.username, 'student123');
+      if (res.success) {
+        addToast({ type: 'success', message: `Welcome to CampusUnify, ${res.user.fullName}!` });
+        setActiveTab('dashboard');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -277,6 +300,15 @@ export const CampusAuthPortal = () => {
                     <ArrowRight size={18} />
                   </>
                 )}
+              </button>
+
+              <button
+                type="button"
+                className="portal-demo-btn"
+                onClick={handleQuickStudentDemo}
+                disabled={isSubmitting}
+              >
+                <span>⚡ Quick Student Demo Access (Instant)</span>
               </button>
             </form>
           )}

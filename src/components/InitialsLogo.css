@@ -149,6 +149,30 @@
   animation: loadProgress 1.8s 0.4s ease-in-out forwards;
 }
 
+.splash-continue-btn {
+  margin-top: 1rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #e2e8f0;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(8px);
+}
+
+.splash-continue-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: #facc15;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
 /* KEYFRAME ANIMATIONS */
 @keyframes drawStrokeShield {
   0% {

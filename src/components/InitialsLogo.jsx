@@ -1,27 +1,45 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
+import { ArrowRight } from 'lucide-react';
 import './InitialsLogo.css';
 
 export const InitialsLogo = ({ onAnimationEnd }) => {
   const [fading, setFading] = useState(false);
+  const endedRef = useRef(false);
+
+  const handleFinish = () => {
+    if (endedRef.current) return;
+    endedRef.current = true;
+    setFading(true);
+    setTimeout(() => {
+      if (onAnimationEnd) onAnimationEnd();
+    }, 400);
+  };
 
   useEffect(() => {
-    // Total animation runtime: 2.4s draw & glow, then smooth fadeout
+    // Automatically transition to login after drawing animation
     const fadeTimer = setTimeout(() => {
       setFading(true);
-    }, 2400);
+    }, 2100);
 
     const endTimer = setTimeout(() => {
-      if (onAnimationEnd) onAnimationEnd();
-    }, 2900);
+      if (!endedRef.current) {
+        endedRef.current = true;
+        if (onAnimationEnd) onAnimationEnd();
+      }
+    }, 2500);
 
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(endTimer);
     };
-  }, [onAnimationEnd]);
+  }, []);
 
   return (
-    <div className={`campusunify-splash-overlay ${fading ? 'fade-out' : ''}`}>
+    <div
+      className={`campusunify-splash-overlay ${fading ? 'fade-out' : ''}`}
+      onClick={handleFinish}
+      title="Click anywhere to continue to login"
+    >
       <div className="campusunify-splash-content">
         {/* Animated SVG Emblem with drawing keyframes */}
         <div className="svg-logo-wrapper">
@@ -80,6 +98,19 @@ export const InitialsLogo = ({ onAnimationEnd }) => {
         <div className="splash-progress-track">
           <div className="splash-progress-bar"></div>
         </div>
+
+        {/* Quick Skip / Continue Prompt */}
+        <button
+          type="button"
+          className="splash-continue-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleFinish();
+          }}
+        >
+          <span>Continue to Login & Site</span>
+          <ArrowRight size={14} />
+        </button>
       </div>
     </div>
   );
