@@ -3,42 +3,37 @@ import { ArrowRight } from 'lucide-react';
 import './InitialsLogo.css';
 
 export const InitialsLogo = ({ onAnimationEnd }) => {
-  const [fading, setFading] = useState(false);
+  const [shifting, setShifting] = useState(false);
   const endedRef = useRef(false);
 
-  const handleFinish = () => {
+  const triggerShiftToLogin = () => {
     if (endedRef.current) return;
     endedRef.current = true;
-    setFading(true);
+    setShifting(true);
+
+    // After the slide-up shift finishes (600ms), tell parent to unmount splash
     setTimeout(() => {
       if (onAnimationEnd) onAnimationEnd();
-    }, 400);
+    }, 650);
   };
 
   useEffect(() => {
-    // Automatically transition to login after drawing animation
-    const fadeTimer = setTimeout(() => {
-      setFading(true);
-    }, 2100);
-
-    const endTimer = setTimeout(() => {
-      if (!endedRef.current) {
-        endedRef.current = true;
-        if (onAnimationEnd) onAnimationEnd();
-      }
-    }, 2500);
+    // 1. Draw SVG emblem & text: 1.8 seconds
+    // 2. Automatically shift screen to reveal the login page
+    const autoShiftTimer = setTimeout(() => {
+      triggerShiftToLogin();
+    }, 1900);
 
     return () => {
-      clearTimeout(fadeTimer);
-      clearTimeout(endTimer);
+      clearTimeout(autoShiftTimer);
     };
   }, []);
 
   return (
     <div
-      className={`campusunify-splash-overlay ${fading ? 'fade-out' : ''}`}
-      onClick={handleFinish}
-      title="Click anywhere to continue to login"
+      className={`campusunify-splash-overlay ${shifting ? 'slide-away' : ''}`}
+      onClick={triggerShiftToLogin}
+      title="Click to shift directly to login"
     >
       <div className="campusunify-splash-content">
         {/* Animated SVG Emblem with drawing keyframes */}
@@ -99,16 +94,16 @@ export const InitialsLogo = ({ onAnimationEnd }) => {
           <div className="splash-progress-bar"></div>
         </div>
 
-        {/* Quick Skip / Continue Prompt */}
+        {/* Shift to Login Button */}
         <button
           type="button"
           className="splash-continue-btn"
           onClick={(e) => {
             e.stopPropagation();
-            handleFinish();
+            triggerShiftToLogin();
           }}
         >
-          <span>Continue to Login & Site</span>
+          <span>Shift to Login Page</span>
           <ArrowRight size={14} />
         </button>
       </div>

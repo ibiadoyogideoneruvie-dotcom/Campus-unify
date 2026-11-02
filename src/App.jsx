@@ -42,22 +42,24 @@ const MainAppContent = () => {
   const { user, isAuthenticated, openAuth } = useAuth();
   const { activeTab, setActiveTab } = useApp();
 
-  const [showLogo, setShowLogo] = useState(true);
-  const handleLogoEnd = () => setShowLogo(false);
-
-  if (showLogo) {
-    return <InitialsLogo onAnimationEnd={handleLogoEnd} />;
-  }
+  const [showSplash, setShowSplash] = useState(true);
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
 
   // Gated Access: Show advanced authentication portal for unauthenticated users
   if (!isAuthenticated) {
     return (
-      <>
+      <div style={{ position: 'relative', minHeight: '100vh', width: '100%' }}>
+        {/* The Login Portal is mounted and ready */}
         <CampusAuthPortal />
+
+        {/* The Animated Splash Screen draws on top and shifts away to reveal login */}
+        {showSplash && (
+          <InitialsLogo onAnimationEnd={() => setShowSplash(false)} />
+        )}
+
         <AuthModal />
         <ToastContainer />
-      </>
+      </div>
     );
   }
 
