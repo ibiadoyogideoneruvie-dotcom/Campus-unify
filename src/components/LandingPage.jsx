@@ -9,15 +9,11 @@ import {
   Gamepad2,
   GraduationCap,
   Building2,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   ArrowRight,
   ShieldCheck,
   Zap,
-  Globe,
-  Heart,
-  Award,
 } from 'lucide-react';
 
 export const LandingPage = ({ onEnterApp }) => {

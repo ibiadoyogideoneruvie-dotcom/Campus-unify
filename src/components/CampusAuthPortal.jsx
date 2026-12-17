@@ -9,13 +9,10 @@ import {
   EyeOff,
   School,
   ShieldCheck,
-  Sparkles,
   ArrowRight,
   CheckCircle2,
   XCircle,
   GraduationCap,
-  KeyRound,
-  ShieldAlert,
 } from 'lucide-react';
 import './CampusAuthPortal.css';
 
@@ -49,8 +46,6 @@ export const CampusAuthPortal = () => {
 
   // Real-time password validation for registration
   const passwordMeetsLength = password.length >= 6;
-  const passwordHasNumber = /\d/.test(password);
-  const passwordHasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(password);
   const passwordsMatch = password.length > 0 && password === confirmPassword;
 
   // Handle Login Submission
@@ -118,7 +113,7 @@ export const CampusAuthPortal = () => {
         department: 'Computer Science',
         academicLevel: '100L',
         admissionStatus: 'Newly Admitted',
-        selectedInterests: ['Technology', 'Education & Study'],
+        interests: ['Technology', 'Education & Study'],
       });
 
       if (res.success) {
@@ -153,13 +148,19 @@ export const CampusAuthPortal = () => {
 
   // Quick Student Demo Login
   const handleQuickStudentDemo = async () => {
+    const demoUser = allStudents.find((s) => s.role !== 'Super Admin') || allStudents[0];
+    if (!demoUser) {
+      addToast({ type: 'error', message: 'No demo student profile available yet.' });
+      return;
+    }
     setIsSubmitting(true);
     try {
-      const demoUser = allStudents.find((s) => s.role !== 'Super Admin') || allStudents[0];
       const res = await login(demoUser.email || demoUser.username, 'student123');
       if (res.success) {
         addToast({ type: 'success', message: `Welcome to CampusUnify, ${res.user.fullName}!` });
         setActiveTab('dashboard');
+      } else {
+        addToast({ type: 'error', message: res.error || 'Demo login failed.' });
       }
     } finally {
       setIsSubmitting(false);

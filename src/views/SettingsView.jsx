@@ -7,16 +7,11 @@ import {
   Bell,
   Moon,
   Sun,
-  Lock,
-  UserCheck,
-  Eye,
   LogOut,
-  Trash2,
-  Check,
 } from 'lucide-react';
 
 export const SettingsView = () => {
-  const { user, logout, updateProfile } = useAuth();
+  const { logout } = useAuth();
   const { theme, toggleTheme, addToast } = useApp();
 
   const [privacy, setPrivacy] = useState({

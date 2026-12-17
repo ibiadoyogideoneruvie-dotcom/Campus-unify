@@ -4,15 +4,24 @@ import {
   SEED_POSTS,
   SEED_PRODUCTS,
   SEED_CONVERSATIONS,
-  SEED_COURSES,
-  SEED_ANNOUNCEMENTS,
   SEED_LEADERBOARD,
 } from '../data/mockData';
 
 const AppContext = createContext(null);
 
+const safeParseStoredArray = (key, fallback) => {
+  try {
+    const saved = localStorage.getItem(key);
+    if (!saved) return fallback;
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
 export const AppProvider = ({ children }) => {
-  const { user, updateProfile, allStudents } = useAuth();
+  const { user, updateProfile } = useAuth();
 
   // Navigation State
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -48,10 +57,7 @@ export const AppProvider = ({ children }) => {
   };
 
   // 1. Social Posts State
-  const [posts, setPosts] = useState(() => {
-    const saved = localStorage.getItem('campusunify_posts');
-    return saved ? JSON.parse(saved) : SEED_POSTS;
-  });
+  const [posts, setPosts] = useState(() => safeParseStoredArray('campusunify_posts', SEED_POSTS));
 
   useEffect(() => {
     localStorage.setItem('campusunify_posts', JSON.stringify(posts));
@@ -154,10 +160,9 @@ export const AppProvider = ({ children }) => {
   };
 
   // 2. Messaging State
-  const [conversations, setConversations] = useState(() => {
-    const saved = localStorage.getItem('campusunify_conversations');
-    return saved ? JSON.parse(saved) : SEED_CONVERSATIONS;
-  });
+  const [conversations, setConversations] = useState(() =>
+    safeParseStoredArray('campusunify_conversations', SEED_CONVERSATIONS)
+  );
 
   const [activeConvId, setActiveConvId] = useState('conv-1');
 
@@ -228,10 +233,9 @@ export const AppProvider = ({ children }) => {
   };
 
   // 3. Marketplace State
-  const [products, setProducts] = useState(() => {
-    const saved = localStorage.getItem('campusunify_products');
-    return saved ? JSON.parse(saved) : SEED_PRODUCTS;
-  });
+  const [products, setProducts] = useState(() =>
+    safeParseStoredArray('campusunify_products', SEED_PRODUCTS)
+  );
 
   const [savedProductIds, setSavedProductIds] = useState([]);
 

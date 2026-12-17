@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { TRIVIA_QUESTIONS, WORD_CHALLENGE_ITEMS, MATH_CHALLENGES } from '../data/mockData';
@@ -13,9 +13,6 @@ import {
   CheckCircle,
   XCircle,
   RotateCcw,
-  Sparkles,
-  Flame,
-  Award,
 } from 'lucide-react';
 
 export const GamingView = () => {
@@ -42,19 +39,43 @@ export const GamingView = () => {
   const [mathScore, setMathScore] = useState(0);
   const [userMathGuess, setUserMathGuess] = useState('');
   const [mathTimer, setMathTimer] = useState(30);
+  const mathScoreRef = useRef(0);
+
+  useEffect(() => {
+    mathScoreRef.current = mathScore;
+  }, [mathScore]);
+
+  const finishGame = useCallback((gameTitle, finalScore) => {
+    setGameState('completed');
+    awardGameScore(gameTitle, finalScore);
+    try {
+      confetti({
+        particleCount: 80,
+        spread: 60,
+        origin: { y: 0.6 },
+      });
+    } catch {
+      // ignore
+    }
+  }, [awardGameScore]);
 
   // Math countdown timer
   useEffect(() => {
-    let timer;
-    if (activeGame === 'math' && gameState === 'playing' && mathTimer > 0) {
-      timer = setInterval(() => {
-        setMathTimer((prev) => prev - 1);
-      }, 1000);
-    } else if (mathTimer === 0 && gameState === 'playing') {
-      finishGame('Mathematics Challenge', mathScore);
-    }
+    if (activeGame !== 'math' || gameState !== 'playing') return;
+    const timer = setInterval(() => {
+      setMathTimer((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          setTimeout(() => {
+            finishGame('Mathematics Challenge', mathScoreRef.current);
+          }, 0);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
     return () => clearInterval(timer);
-  }, [activeGame, gameState, mathTimer]);
+  }, [activeGame, gameState, finishGame]);
 
   const startGame = (gameKey) => {
     setActiveGame(gameKey);
@@ -75,20 +96,6 @@ export const GamingView = () => {
       setMathScore(0);
       setUserMathGuess('');
       setMathTimer(30);
-    }
-  };
-
-  const finishGame = (gameTitle, finalScore) => {
-    setGameState('completed');
-    awardGameScore(gameTitle, finalScore);
-    try {
-      confetti({
-        particleCount: 80,
-        spread: 60,
-        origin: { y: 0.6 },
-      });
-    } catch (e) {
-      // ignore
     }
   };
 

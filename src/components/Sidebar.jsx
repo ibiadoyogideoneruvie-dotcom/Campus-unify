@@ -14,8 +14,6 @@ import {
   User,
   Settings,
   ShieldCheck,
-  Flame,
-  Sparkles,
 } from 'lucide-react';
 
 export const Sidebar = () => {

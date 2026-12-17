@@ -4,14 +4,9 @@ import { useApp } from '../context/AppContext';
 import { DELTA_INSTITUTIONS } from '../data/mockData';
 import {
   Trophy,
-  Medal,
-  Award,
   Crown,
-  Sparkles,
   Gamepad2,
   GraduationCap,
-  Users,
-  Flame,
   Building,
 } from 'lucide-react';
 

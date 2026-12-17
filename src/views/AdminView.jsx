@@ -9,10 +9,6 @@ import {
   ShoppingBag,
   AlertTriangle,
   Send,
-  CheckCircle,
-  XCircle,
-  Building,
-  Sparkles,
   Key,
   Lock,
 } from 'lucide-react';

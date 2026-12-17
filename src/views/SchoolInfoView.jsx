@@ -4,19 +4,14 @@ import { useApp } from '../context/AppContext';
 import { DELTA_INSTITUTIONS, SEED_ANNOUNCEMENTS } from '../data/mockData';
 import {
   Building2,
-  CheckCircle,
   HelpCircle,
-  Calendar,
-  AlertCircle,
   ExternalLink,
   ShieldCheck,
   Search,
-  School,
-  FileCheck,
 } from 'lucide-react';
 
 export const SchoolInfoView = () => {
-  const { user } = useAuth();
+  useAuth();
   const { addToast } = useApp();
 
   const [activeStage, setActiveStage] = useState('All'); // 'All' | 'Aspirant' | 'Newly Admitted' | 'Returning Student' | 'Final-Year Student'

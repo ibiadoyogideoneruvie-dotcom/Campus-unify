@@ -5,13 +5,9 @@ import { DELTA_INSTITUTIONS, INTEREST_CATEGORIES, ACADEMIC_LEVELS } from '../dat
 import {
   Search,
   Compass,
-  Filter,
   UserPlus,
   Check,
   MessageCircle,
-  Award,
-  Sparkles,
-  School,
 } from 'lucide-react';
 
 export const DiscoverStudentsView = () => {

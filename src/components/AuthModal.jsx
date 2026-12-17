@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import {
@@ -12,43 +12,56 @@ import {
   X,
   Lock,
   Mail,
-  User,
-  School,
   Sparkles,
-  BookOpen,
   ArrowRight,
   CheckCircle,
-  Smartphone,
   ShieldCheck,
-  Shield,
   Key,
   GraduationCap,
 } from 'lucide-react';
 
 export const AuthModal = () => {
-  const { authModalOpen, authModalMode, closeAuth, login, register, openAuth, quickSwitchPersona, allStudents, changeAdminPassword } = useAuth();
+  const { authModalOpen, authModalMode, closeAuth, login, register, quickSwitchPersona, allStudents, changeAdminPassword } = useAuth();
   const { addToast, setActiveTab } = useApp();
 
   // 'login' | 'register' | 'admin' | 'forgot'
   const [mode, setMode] = useState(authModalMode || 'login');
+  const [syncedModalKey, setSyncedModalKey] = useState(`${authModalOpen}:${authModalMode}`);
   const [step, setStep] = useState(1); // 1: Basic Info, 2: Academic Info, 3: Interests
-
-  // Sync mode with props
-  useEffect(() => {
-    if (authModalMode) {
-      setMode(authModalMode);
-      if (authModalMode === 'admin') {
-        setEmail('admin@campusunify.ng');
-        // Don't pre-fill password — user must type their custom one
-        setPassword('');
-      }
-    }
-  }, [authModalMode]);
 
   // Admin password setup panel state
   const [showSetPasswordPanel, setShowSetPasswordPanel] = useState(false);
   const [newAdminPwd, setNewAdminPwd] = useState('');
   const [confirmAdminPwd, setConfirmAdminPwd] = useState('');
+
+  // Form Fields
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [state] = useState('Delta State');
+  const [institutionId, setInstitutionId] = useState('inst-1');
+  const [faculty, setFaculty] = useState('Faculty of Science');
+  const [department, setDepartment] = useState('Computer Science');
+  const [academicLevel, setAcademicLevel] = useState('100L');
+  const [admissionStatus, setAdmissionStatus] = useState('Newly Admitted');
+  const [selectedInterests, setSelectedInterests] = useState(['Technology', 'Education & Study']);
+  const [avatar, setAvatar] = useState('https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80');
+
+  // Sync mode and admin fields when modal opens or mode prop changes
+  const currentModalKey = `${authModalOpen}:${authModalMode}`;
+  if (currentModalKey !== syncedModalKey) {
+    setSyncedModalKey(currentModalKey);
+    if (authModalOpen && authModalMode) {
+      setMode(authModalMode);
+      if (authModalMode === 'admin') {
+        setEmail('admin@campusunify.ng');
+        setPassword('');
+      }
+    }
+  }
 
   const handleSaveAdminPassword = () => {
     if (!newAdminPwd || newAdminPwd.length < 4) {
@@ -70,22 +83,6 @@ export const AuthModal = () => {
       addToast({ type: 'error', message: result.error });
     }
   };
-
-  // Form Fields
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [username, setUsername] = useState('');
-const [showPassword, setShowPassword] = useState(false);
-  const [phone, setPhone] = useState('');
-  const [state, setState] = useState('Delta State');
-  const [institutionId, setInstitutionId] = useState('inst-1');
-  const [faculty, setFaculty] = useState('Faculty of Science');
-  const [department, setDepartment] = useState('Computer Science');
-  const [academicLevel, setAcademicLevel] = useState('100L');
-  const [admissionStatus, setAdmissionStatus] = useState('Newly Admitted');
-  const [selectedInterests, setSelectedInterests] = useState(['Technology', 'Education & Study']);
-  const [avatar, setAvatar] = useState('https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80');
 
   // Avatar choices
   const AVATAR_PRESETS = [

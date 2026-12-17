@@ -1,21 +1,14 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
-import { DELTA_INSTITUTIONS } from '../data/mockData';
 import {
   ShoppingBag,
   Plus,
   Search,
-  Filter,
   Heart,
   MessageCircle,
-  Eye,
-  Tag,
   MapPin,
   X,
-  Check,
-  ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 
 export const MarketplaceView = () => {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import {
@@ -13,13 +13,11 @@ import {
   Shield,
   Award,
   ChevronDown,
-  Sparkles,
 } from 'lucide-react';
 
 export const Navbar = ({ onOpenCreatePost }) => {
   const { user, isAuthenticated, openAuth, logout, quickSwitchPersona, allStudents } = useAuth();
   const {
-    activeTab,
     setActiveTab,
     theme,
     toggleTheme,
@@ -29,7 +27,7 @@ export const Navbar = ({ onOpenCreatePost }) => {
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [logoClicks, setLogoClicks] = useState(0);
+  const logoClicksRef = useRef(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
@@ -56,16 +54,13 @@ export const Navbar = ({ onOpenCreatePost }) => {
       <div
         style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}
         onClick={() => {
-  setLogoClicks(prev => {
-    const newCount = prev + 1;
-    if (newCount >= 5) {
-      openAuth('admin');
-      return 0;
-    }
-    return newCount;
-  });
-  setActiveTab('dashboard');
-}}
+          logoClicksRef.current += 1;
+          if (logoClicksRef.current >= 5) {
+            logoClicksRef.current = 0;
+            openAuth('admin');
+          }
+          setActiveTab('dashboard');
+        }}
       >
         <div
           style={{
@@ -288,11 +283,11 @@ export const Navbar = ({ onOpenCreatePost }) => {
               >
                 <img
                   src={user.avatar}
-                  alt={user.fullName}
+                  alt={user.fullName || user.username || 'Student'}
                   style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
                 />
                 <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                  {user.fullName.split(' ')[0]}
+                  {(user.fullName || user.full_name || user.username || 'Student').split(' ')[0]}
                 </span>
                 <ChevronDown size={14} color="var(--text-muted)" />
               </div>

@@ -3,19 +3,12 @@ import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { ADMISSION_STATUS_OPTIONS, ACADEMIC_LEVELS } from '../data/mockData';
 import {
-  MapPin,
-  Calendar,
   Award,
-  BookOpen,
   MessageCircle,
   UserPlus,
   Check,
   Share2,
   Edit3,
-  Sparkles,
-  ShoppingBag,
-  Heart,
-  ShieldCheck,
   CheckCircle,
 } from 'lucide-react';
 

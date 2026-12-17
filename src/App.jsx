@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppProvider, useApp } from './context/AppContext';
 
@@ -39,11 +39,39 @@ import {
 } from 'lucide-react';
 
 const MainAppContent = () => {
-  const { user, isAuthenticated, openAuth } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { activeTab, setActiveTab } = useApp();
 
   const [showSplash, setShowSplash] = useState(true);
+  const [showLanding, setShowLanding] = useState(false);
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
+
+  // Public Landing Page view when toggled from inside the app
+  if (showLanding) {
+    return (
+      <div style={{ position: 'relative' }}>
+        {isAuthenticated && (
+          <button
+            onClick={() => setShowLanding(false)}
+            className="btn-primary"
+            style={{
+              position: 'fixed',
+              top: '16px',
+              right: '20px',
+              zIndex: 1100,
+              padding: '10px 18px',
+              fontSize: '0.85rem',
+            }}
+          >
+            ← Back to Campus App
+          </button>
+        )}
+        <LandingPage onEnterApp={() => setShowLanding(false)} />
+        <AuthModal />
+        <ToastContainer />
+      </div>
+    );
+  }
 
   // Gated Access: Show advanced authentication portal for unauthenticated users
   if (!isAuthenticated) {

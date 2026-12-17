@@ -1,21 +1,27 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { ArrowRight } from 'lucide-react';
 import './InitialsLogo.css';
 
 export const InitialsLogo = ({ onAnimationEnd }) => {
   const [shifting, setShifting] = useState(false);
   const endedRef = useRef(false);
+  const exitTimerRef = useRef(null);
+  const onAnimationEndRef = useRef(onAnimationEnd);
 
-  const triggerShiftToLogin = () => {
+  useEffect(() => {
+    onAnimationEndRef.current = onAnimationEnd;
+  }, [onAnimationEnd]);
+
+  const triggerShiftToLogin = useCallback(() => {
     if (endedRef.current) return;
     endedRef.current = true;
     setShifting(true);
 
-    // After the slide-up shift finishes (600ms), tell parent to unmount splash
-    setTimeout(() => {
-      if (onAnimationEnd) onAnimationEnd();
+    // After the slide-up shift finishes (650ms), tell parent to unmount splash
+    exitTimerRef.current = setTimeout(() => {
+      if (onAnimationEndRef.current) onAnimationEndRef.current();
     }, 650);
-  };
+  }, []);
 
   useEffect(() => {
     // 1. Draw SVG emblem & text: 1.8 seconds
@@ -26,8 +32,11 @@ export const InitialsLogo = ({ onAnimationEnd }) => {
 
     return () => {
       clearTimeout(autoShiftTimer);
+      if (exitTimerRef.current) {
+        clearTimeout(exitTimerRef.current);
+      }
     };
-  }, []);
+  }, [triggerShiftToLogin]);
 
   return (
     <div

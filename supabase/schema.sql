@@ -449,39 +449,178 @@ ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
 
--- Profiles: Public read, owner update
+-- Helper to check conversation membership without RLS recursion
+CREATE OR REPLACE FUNCTION public.is_conversation_member(conv_uuid UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = public
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.conversation_members
+        WHERE conversation_id = conv_uuid
+          AND user_id = auth.uid()
+    );
+$$;
+
+-- Profiles: Public read, owner insert/update
+DROP POLICY IF EXISTS "Public profiles are viewable by everyone" ON public.profiles;
 CREATE POLICY "Public profiles are viewable by everyone" ON public.profiles FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Users can insert their own profile" ON public.profiles;
 CREATE POLICY "Users can insert their own profile" ON public.profiles FOR INSERT WITH CHECK (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
 CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE USING (auth.uid() = id);
 
 -- Posts: Public read, authenticated insert, owner update/delete
+DROP POLICY IF EXISTS "Posts viewable by everyone" ON public.posts;
 CREATE POLICY "Posts viewable by everyone" ON public.posts FOR SELECT USING (true);
-CREATE POLICY "Authenticated users can create posts" ON public.posts FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "Authenticated users can create posts" ON public.posts;
+CREATE POLICY "Authenticated users can create posts" ON public.posts FOR INSERT WITH CHECK (auth.uid() = author_id);
+
+DROP POLICY IF EXISTS "Authors can update own posts" ON public.posts;
 CREATE POLICY "Authors can update own posts" ON public.posts FOR UPDATE USING (auth.uid() = author_id);
+
+DROP POLICY IF EXISTS "Authors can delete own posts" ON public.posts;
 CREATE POLICY "Authors can delete own posts" ON public.posts FOR DELETE USING (auth.uid() = author_id);
 
--- Messages: Only participants can read messages
-CREATE POLICY "Members can view conversation messages" ON public.messages FOR SELECT
-USING (
+-- Comments: Public read, authenticated insert, author update/delete
+DROP POLICY IF EXISTS "Comments viewable by everyone" ON public.comments;
+CREATE POLICY "Comments viewable by everyone" ON public.comments FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Authenticated users can create comments" ON public.comments;
+CREATE POLICY "Authenticated users can create comments" ON public.comments FOR INSERT WITH CHECK (auth.uid() = author_id);
+
+DROP POLICY IF EXISTS "Authors can update own comments" ON public.comments;
+CREATE POLICY "Authors can update own comments" ON public.comments FOR UPDATE USING (auth.uid() = author_id);
+
+DROP POLICY IF EXISTS "Authors can delete own comments" ON public.comments;
+CREATE POLICY "Authors can delete own comments" ON public.comments FOR DELETE USING (auth.uid() = author_id);
+
+-- Likes: Public read, owner insert/delete
+DROP POLICY IF EXISTS "Likes viewable by everyone" ON public.likes;
+CREATE POLICY "Likes viewable by everyone" ON public.likes FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Users can like content" ON public.likes;
+CREATE POLICY "Users can like content" ON public.likes FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can remove own likes" ON public.likes;
+CREATE POLICY "Users can remove own likes" ON public.likes FOR DELETE USING (auth.uid() = user_id);
+
+-- Follows: Public read, follower insert/delete
+DROP POLICY IF EXISTS "Follows viewable by everyone" ON public.follows;
+CREATE POLICY "Follows viewable by everyone" ON public.follows FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Users can follow others" ON public.follows;
+CREATE POLICY "Users can follow others" ON public.follows FOR INSERT WITH CHECK (auth.uid() = follower_id);
+
+DROP POLICY IF EXISTS "Users can unfollow others" ON public.follows;
+CREATE POLICY "Users can unfollow others" ON public.follows FOR DELETE USING (auth.uid() = follower_id);
+
+-- Bookmarks: Private to owner
+DROP POLICY IF EXISTS "Users can view own bookmarks" ON public.bookmarks;
+CREATE POLICY "Users can view own bookmarks" ON public.bookmarks FOR SELECT USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can create own bookmarks" ON public.bookmarks;
+CREATE POLICY "Users can create own bookmarks" ON public.bookmarks FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can delete own bookmarks" ON public.bookmarks;
+CREATE POLICY "Users can delete own bookmarks" ON public.bookmarks FOR DELETE USING (auth.uid() = user_id);
+
+-- Conversations: Members or creator can view, authenticated creator can create/update
+DROP POLICY IF EXISTS "Members can view conversations" ON public.conversations;
+CREATE POLICY "Members can view conversations" ON public.conversations FOR SELECT
+USING (auth.uid() = created_by OR public.is_conversation_member(id));
+
+DROP POLICY IF EXISTS "Authenticated users can create conversations" ON public.conversations;
+CREATE POLICY "Authenticated users can create conversations" ON public.conversations FOR INSERT
+WITH CHECK (auth.uid() = created_by);
+
+DROP POLICY IF EXISTS "Members can update conversations" ON public.conversations;
+CREATE POLICY "Members can update conversations" ON public.conversations FOR UPDATE
+USING (auth.uid() = created_by OR public.is_conversation_member(id));
+
+-- Conversation Members: Non-recursive membership access
+DROP POLICY IF EXISTS "Members can view conversation participants" ON public.conversation_members;
+CREATE POLICY "Members can view conversation participants" ON public.conversation_members FOR SELECT
+USING (user_id = auth.uid() OR public.is_conversation_member(conversation_id));
+
+DROP POLICY IF EXISTS "Users can join or add members to own conversations" ON public.conversation_members;
+CREATE POLICY "Users can join or add members to own conversations" ON public.conversation_members FOR INSERT
+WITH CHECK (
+    auth.uid() = user_id OR
     EXISTS (
-        SELECT 1 FROM public.conversation_members
-        WHERE conversation_members.conversation_id = messages.conversation_id
-        AND conversation_members.user_id = auth.uid()
+        SELECT 1 FROM public.conversations c
+        WHERE c.id = conversation_id AND c.created_by = auth.uid()
     )
 );
 
+DROP POLICY IF EXISTS "Users can leave conversations" ON public.conversation_members;
+CREATE POLICY "Users can leave conversations" ON public.conversation_members FOR DELETE
+USING (auth.uid() = user_id);
+
+-- Messages: Only participants can read/write messages
+DROP POLICY IF EXISTS "Members can view conversation messages" ON public.messages;
+CREATE POLICY "Members can view conversation messages" ON public.messages FOR SELECT
+USING (public.is_conversation_member(conversation_id));
+
+DROP POLICY IF EXISTS "Members can insert messages" ON public.messages;
 CREATE POLICY "Members can insert messages" ON public.messages FOR INSERT
-WITH CHECK (
-    auth.uid() = sender_id AND
-    EXISTS (
-        SELECT 1 FROM public.conversation_members
-        WHERE conversation_members.conversation_id = messages.conversation_id
-        AND conversation_members.user_id = auth.uid()
-    )
-);
+WITH CHECK (auth.uid() = sender_id AND public.is_conversation_member(conversation_id));
+
+DROP POLICY IF EXISTS "Senders can delete own messages" ON public.messages;
+CREATE POLICY "Senders can delete own messages" ON public.messages FOR DELETE
+USING (auth.uid() = sender_id);
 
 -- Products: Everyone can view available products, authenticated can list, seller can update/delete
+DROP POLICY IF EXISTS "Products viewable by everyone" ON public.products;
 CREATE POLICY "Products viewable by everyone" ON public.products FOR SELECT USING (true);
-CREATE POLICY "Authenticated users can list products" ON public.products FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "Authenticated users can list products" ON public.products;
+CREATE POLICY "Authenticated users can list products" ON public.products FOR INSERT WITH CHECK (auth.uid() = seller_id);
+
+DROP POLICY IF EXISTS "Sellers can update own products" ON public.products;
 CREATE POLICY "Sellers can update own products" ON public.products FOR UPDATE USING (auth.uid() = seller_id);
+
+DROP POLICY IF EXISTS "Sellers can delete own products" ON public.products;
 CREATE POLICY "Sellers can delete own products" ON public.products FOR DELETE USING (auth.uid() = seller_id);
+
+-- Notifications: Recipient read/update/delete, authenticated actor insert
+DROP POLICY IF EXISTS "Users can view own notifications" ON public.notifications;
+CREATE POLICY "Users can view own notifications" ON public.notifications FOR SELECT USING (auth.uid() = recipient_id);
+
+DROP POLICY IF EXISTS "Authenticated users can send notifications" ON public.notifications;
+CREATE POLICY "Authenticated users can send notifications" ON public.notifications FOR INSERT WITH CHECK (auth.uid() = actor_id);
+
+DROP POLICY IF EXISTS "Users can update own notifications" ON public.notifications;
+CREATE POLICY "Users can update own notifications" ON public.notifications FOR UPDATE USING (auth.uid() = recipient_id);
+
+DROP POLICY IF EXISTS "Users can delete own notifications" ON public.notifications;
+CREATE POLICY "Users can delete own notifications" ON public.notifications FOR DELETE USING (auth.uid() = recipient_id);
+
+-- Reports: Reporter can create/view own, moderators/admins can view and resolve
+DROP POLICY IF EXISTS "Users can submit reports" ON public.reports;
+CREATE POLICY "Users can submit reports" ON public.reports FOR INSERT WITH CHECK (auth.uid() = reporter_id);
+
+DROP POLICY IF EXISTS "Reporters and admins can view reports" ON public.reports;
+CREATE POLICY "Reporters and admins can view reports" ON public.reports FOR SELECT
+USING (
+    auth.uid() = reporter_id OR
+    EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.id = auth.uid() AND p.role IN ('Moderator', 'Administrator', 'Super Admin')
+    )
+);
+
+DROP POLICY IF EXISTS "Admins can update reports" ON public.reports;
+CREATE POLICY "Admins can update reports" ON public.reports FOR UPDATE
+USING (
+    EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.id = auth.uid() AND p.role IN ('Moderator', 'Administrator', 'Super Admin')
+    )
+);

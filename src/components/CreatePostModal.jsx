@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { INTEREST_CATEGORIES, DELTA_INSTITUTIONS } from '../data/mockData';
-import { X, Image, Hash, Globe, School, Send, Sparkles } from 'lucide-react';
+import { X, Image, Hash, Send, Sparkles } from 'lucide-react';
 
 export const CreatePostModal = ({ isOpen, onClose }) => {
   const { user } = useAuth();

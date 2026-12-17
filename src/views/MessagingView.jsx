@@ -5,27 +5,19 @@ import {
   Search,
   Send,
   Image,
-  Paperclip,
-  Smile,
   Mic,
   Phone,
   Video,
-  MoreVertical,
   CheckCheck,
-  User,
-  Users,
-  Sparkles,
 } from 'lucide-react';
 
 export const MessagingView = () => {
-  const { user } = useAuth();
+  useAuth();
   const {
     conversations,
     activeConvId,
     setActiveConvId,
     sendMessage,
-    viewStudentProfile,
-    allStudents,
     addToast,
   } = useApp();
 

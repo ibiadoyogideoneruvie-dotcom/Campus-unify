@@ -4,21 +4,14 @@ import { useApp } from '../context/AppContext';
 import { SEED_COURSES } from '../data/mockData';
 import {
   GraduationCap,
-  BookOpen,
   Search,
   PlayCircle,
-  FileText,
   Download,
-  CheckCircle,
-  Clock,
   Star,
-  Award,
-  ChevronRight,
-  Sparkles,
 } from 'lucide-react';
 
 export const LearningView = () => {
-  const { user } = useAuth();
+  useAuth();
   const { addToast } = useApp();
 
   const [courses, setCourses] = useState(SEED_COURSES);

@@ -1,8 +1,55 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { SEED_STUDENTS } from '../data/mockData';
+import { SEED_STUDENTS, DELTA_INSTITUTIONS } from '../data/mockData';
 
 const AuthContext = createContext(null);
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const isUuid = (val) => typeof val === 'string' && UUID_REGEX.test(val);
+
+const DEFAULT_AVATAR =
+  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&auto=format&fit=crop&q=80';
+const DEFAULT_COVER =
+  'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=1200&auto=format&fit=crop&q=80';
+
+const mapSupabaseProfileToUser = (profile, fallback = {}) => {
+  if (!profile) return null;
+  const inst = profile.institutions || {};
+  const matchedLocalInst =
+    DELTA_INSTITUTIONS.find(
+      (i) => i.abbreviation === inst.abbreviation || i.name === inst.name
+    ) || null;
+
+  return {
+    id: profile.id,
+    fullName: profile.full_name || fallback.fullName || profile.username || 'Student',
+    username: profile.username || fallback.username || 'student',
+    email: profile.email || fallback.email || '',
+    phone: profile.phone || fallback.phone || '',
+    state: profile.state || fallback.state || 'Delta State',
+    institutionId: profile.institution_id || fallback.institutionId || matchedLocalInst?.id || null,
+    institutionName:
+      inst.name || fallback.institutionName || matchedLocalInst?.name || 'Delta State University, Abraka',
+    institutionAbbr:
+      inst.abbreviation || fallback.institutionAbbr || matchedLocalInst?.abbreviation || 'DELSU',
+    faculty: profile.faculty || fallback.faculty || 'Faculty of Science',
+    department: fallback.department || 'Computer Science',
+    departmentId: profile.department_id || null,
+    academicLevel: profile.academic_level || fallback.academicLevel || '100L',
+    admissionStatus: profile.admission_status || fallback.admissionStatus || 'Newly Admitted',
+    avatar: profile.avatar_url || fallback.avatar || DEFAULT_AVATAR,
+    cover: profile.cover_url || fallback.cover || DEFAULT_COVER,
+    bio: profile.bio || fallback.bio || 'Student on CampusUnify.',
+    interests: fallback.interests || ['Technology', 'Education & Study'],
+    role: profile.role || 'Student',
+    isVerified: Boolean(profile.is_verified),
+    points: typeof profile.points === 'number' ? profile.points : 100,
+    followersCount: fallback.followersCount ?? 0,
+    followingCount: fallback.followingCount ?? 0,
+    badges: fallback.badges || ['New Pioneer'],
+    privacySettings: profile.privacy_settings,
+  };
+};
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -15,30 +62,46 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const initAuth = async () => {
       try {
-        // Initialize students pool
-        const storedStudents = localStorage.getItem('campusunify_students_pool');
-        const initialStudents = storedStudents ? JSON.parse(storedStudents) : SEED_STUDENTS;
+        // Initialize students pool safely
+        let initialStudents = SEED_STUDENTS;
+        try {
+          const storedStudents = localStorage.getItem('campusunify_students_pool');
+          if (storedStudents) {
+            const parsed = JSON.parse(storedStudents);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              initialStudents = parsed;
+            }
+          }
+        } catch {
+          initialStudents = SEED_STUDENTS;
+        }
         setAllStudents(initialStudents);
 
         if (isSupabaseConfigured && supabase) {
           const { data: { session } } = await supabase.auth.getSession();
           if (session?.user) {
-            // Fetch profile
+            // Fetch profile with institution details
             const { data: profile } = await supabase
               .from('profiles')
-              .select('*')
+              .select('*, institutions(id, name, abbreviation)')
               .eq('id', session.user.id)
               .single();
 
             if (profile) {
-              setUser(profile);
+              setUser(mapSupabaseProfileToUser(profile));
             }
           }
         } else {
           // Local persistence fallback: only restore if user explicitly logged in
           const savedUser = localStorage.getItem('campusunify_current_user');
           if (savedUser) {
-            setUser(JSON.parse(savedUser));
+            try {
+              const parsedUser = JSON.parse(savedUser);
+              setUser(parsedUser && typeof parsedUser === 'object' ? parsedUser : null);
+            } catch {
+              localStorage.removeItem('campusunify_current_user');
+              setUser(null);
+            }
           } else {
             // No user logged in yet. Require user to log in or create an account!
             setUser(null);
@@ -130,15 +193,28 @@ export const AuthProvider = ({ children }) => {
       }
 
       if (isSupabaseConfigured && supabase) {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        let loginEmail = email;
+        if (!email.includes('@')) {
+          const { data: byUsername } = await supabase
+            .from('profiles')
+            .select('email')
+            .eq('username', email)
+            .maybeSingle();
+          if (byUsername?.email) {
+            loginEmail = byUsername.email;
+          }
+        }
+
+        const { data, error } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
         if (error) throw error;
         const { data: profile } = await supabase
           .from('profiles')
-          .select('*')
+          .select('*, institutions(id, name, abbreviation)')
           .eq('id', data.user.id)
           .single();
-        persistUser(profile);
-        return { success: true, user: profile };
+        const mappedUser = mapSupabaseProfileToUser(profile, { email: data.user.email });
+        persistUser(mappedUser);
+        return { success: true, user: mappedUser };
       } else {
         // Find in local pool
         const found = allStudents.find(
@@ -179,7 +255,17 @@ export const AuthProvider = ({ children }) => {
         });
         if (error) throw error;
 
-        // Upsert profile in Supabase
+        // Resolve a valid institution UUID if one is seeded in Supabase
+        let resolvedInstitutionId = isUuid(formData.institutionId) ? formData.institutionId : null;
+        if (!resolvedInstitutionId && formData.institutionAbbr) {
+          const { data: instRow } = await supabase
+            .from('institutions')
+            .select('id')
+            .eq('abbreviation', formData.institutionAbbr)
+            .maybeSingle();
+          resolvedInstitutionId = instRow?.id || null;
+        }
+
         const newProfile = {
           id: data.user.id,
           full_name: formData.fullName,
@@ -187,19 +273,28 @@ export const AuthProvider = ({ children }) => {
           email: formData.email,
           phone: formData.phone || '',
           state: formData.state || 'Delta State',
-          institution_id: formData.institutionId,
-          faculty: formData.faculty,
-          department_id: formData.departmentId,
-          academic_level: formData.academicLevel,
-          admission_status: formData.admissionStatus,
-          avatar_url: formData.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&auto=format&fit=crop&q=80',
+          institution_id: resolvedInstitutionId,
+          faculty: formData.faculty || 'Faculty of Science',
+          department_id: isUuid(formData.departmentId) ? formData.departmentId : null,
+          academic_level: formData.academicLevel || '100L',
+          admission_status: formData.admissionStatus || 'Newly Admitted',
+          avatar_url: formData.avatar || DEFAULT_AVATAR,
           bio: formData.bio || 'Proud student in Delta State.',
           points: 100,
         };
 
-        await supabase.from('profiles').upsert(newProfile);
-        persistUser(newProfile);
-        return { success: true, user: newProfile };
+        if (data.session) {
+          const { error: upsertError } = await supabase.from('profiles').upsert(newProfile);
+          if (upsertError) throw upsertError;
+          const mappedUser = mapSupabaseProfileToUser(newProfile, formData);
+          persistUser(mappedUser);
+          return { success: true, user: mappedUser };
+        }
+
+        return {
+          success: false,
+          error: 'Account created! Please check your email to confirm your address before signing in.',
+        };
       } else {
         // Local state registration
         const newStudent = {
@@ -249,6 +344,23 @@ export const AuthProvider = ({ children }) => {
     if (!user) return;
     const updated = { ...user, ...updates };
     persistUser(updated);
+
+    if (isSupabaseConfigured && supabase && isUuid(user.id)) {
+      const dbUpdates = {};
+      if (updates.fullName !== undefined) dbUpdates.full_name = updates.fullName;
+      if (updates.bio !== undefined) dbUpdates.bio = updates.bio;
+      if (updates.avatar !== undefined) dbUpdates.avatar_url = updates.avatar;
+      if (updates.cover !== undefined) dbUpdates.cover_url = updates.cover;
+      if (updates.faculty !== undefined) dbUpdates.faculty = updates.faculty;
+      if (updates.academicLevel !== undefined) dbUpdates.academic_level = updates.academicLevel;
+      if (updates.admissionStatus !== undefined) dbUpdates.admission_status = updates.admissionStatus;
+      if (updates.points !== undefined) dbUpdates.points = updates.points;
+      if (Object.keys(dbUpdates).length > 0) {
+        supabase.from('profiles').update(dbUpdates).eq('id', user.id).then(({ error }) => {
+          if (error) console.error('Profile sync error:', error);
+        });
+      }
+    }
   };
 
   const updateInterests = (interests) => {

@@ -4,10 +4,8 @@ import { useApp } from '../context/AppContext';
 import { SEED_ANNOUNCEMENTS } from '../data/mockData';
 import {
   TrendingUp,
-  Award,
   Sparkles,
   UserPlus,
-  ExternalLink,
   Building,
   Gamepad2,
   Check,

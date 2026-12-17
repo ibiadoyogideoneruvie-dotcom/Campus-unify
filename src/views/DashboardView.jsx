@@ -4,18 +4,11 @@ import { useApp } from '../context/AppContext';
 import { ADMISSION_STATUS_OPTIONS, ACADEMIC_LEVELS, FACULTIES_AND_DEPARTMENTS } from '../data/mockData';
 import confetti from 'canvas-confetti';
 import {
-  Sparkles,
   Flame,
-  Award,
-  ChevronRight,
   Gamepad2,
   ShoppingBag,
   GraduationCap,
-  Bell,
   ArrowRight,
-  TrendingUp,
-  MessageCircle,
-  Building,
   PartyPopper,
   CheckCircle,
   X,
@@ -267,10 +260,6 @@ export const DashboardView = ({ onOpenCreatePost }) => {
     setActiveTab,
     posts,
     products,
-    leaderboard,
-    notifications,
-    viewStudentProfile,
-    startDirectMessage,
   } = useApp();
 
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);

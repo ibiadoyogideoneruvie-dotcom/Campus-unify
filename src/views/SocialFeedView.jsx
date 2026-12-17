@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
-import { INTEREST_CATEGORIES, DELTA_INSTITUTIONS } from '../data/mockData';
+import { INTEREST_CATEGORIES } from '../data/mockData';
 import {
   Heart,
   MessageCircle,
   Share2,
   Bookmark,
-  MoreHorizontal,
   Send,
   PlusSquare,
   Sparkles,
@@ -68,7 +67,7 @@ export const SocialFeedView = ({ onOpenCreatePost }) => {
     setCommentInputs({ ...commentInputs, [postId]: '' });
   };
 
-  const handleShare = (post) => {
+  const handleShare = (_post) => {
     navigator.clipboard?.writeText?.(window.location.href);
     addToast({ type: 'success', message: 'Post link copied to clipboard!' });
   };
